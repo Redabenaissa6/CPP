@@ -42,4 +42,4 @@ public:
 // Not a member, and NOT a friend (friend is forbidden)
 std::ostream &operator<<(std::ostream &os, const Bureaucrat &b);
 
-#endif	
+#endif	 
