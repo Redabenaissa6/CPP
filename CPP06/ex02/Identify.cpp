@@ -8,18 +8,13 @@
 
 Base *generate(void)
 {
-	switch (std::rand() % 3)
-	{
-		case 0:
-			std::cout << "Generated: A" << std::endl;
-			return new A();
-		case 1:
-			std::cout << "Generated: B" << std::endl;
-			return new B();
-		default:
-			std::cout << "Generated: C" << std::endl;
-			return new C();
-	}
+	int r = std::rand() % 3;
+
+	if (r == 0)
+		return new A();
+	if (r == 1)
+		return new B();
+	return new C();
 }
 
 // Pointer version: a failed dynamic_cast returns NULL.

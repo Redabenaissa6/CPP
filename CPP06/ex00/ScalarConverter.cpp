@@ -2,191 +2,128 @@
 #include <iostream>
 #include <iomanip>
 #include <cstdlib>
-#include <cerrno>
 #include <cctype>
 #include <cfloat>
 #include <climits>
 
-namespace
+// [sign] digits
+static bool isInt(const std::string &s)
 {
-	enum Type { CHAR, INT, FLOAT, DOUBLE, PSEUDO, INVALID };
-
-	bool isPseudo(const std::string &s)
-	{
-		return s == "nan" || s == "nanf" || s == "+inf" || s == "-inf"
-			|| s == "+inff" || s == "-inff";
-	}
-
-	// [sign] digits
-	bool isIntLiteral(const std::string &s)
-	{
-		size_t i = 0;
-		if (s[i] == '+' || s[i] == '-')
-			i++;
-		if (i == s.length())
+	size_t i = 0;
+	if (s[0] == '+' || s[0] == '-')
+		i = 1;
+	if (i == s.length())
+		return false;
+	for (; i < s.length(); i++)
+		if (!std::isdigit(s[i]))
 			return false;
-		for (; i < s.length(); i++)
-			if (!std::isdigit(static_cast<unsigned char>(s[i])))
-				return false;
-		return true;
-	}
-
-	// [sign] digits '.' digits   (+ optional trailing 'f')
-	bool isDecimalLiteral(const std::string &s, bool withF)
-	{
-		size_t end = s.length();
-		if (withF)
-		{
-			if (end == 0 || s[end - 1] != 'f')
-				return false;
-			end--;
-		}
-		size_t i = 0;
-		if (i < end && (s[i] == '+' || s[i] == '-'))
-			i++;
-		bool dot = false;
-		int digits = 0;
-		for (; i < end; i++)
-		{
-			if (s[i] == '.' && !dot)
-				dot = true;
-			else if (std::isdigit(static_cast<unsigned char>(s[i])))
-				digits++;
-			else
-				return false;
-		}
-		return dot && digits > 0;
-	}
-
-	Type detectType(const std::string &s)
-	{
-		if (s.empty())
-			return INVALID;
-		if (isPseudo(s))
-			return PSEUDO;
-		if (s.length() == 1 && !std::isdigit(static_cast<unsigned char>(s[0])))
-			return CHAR;
-		if (s.length() == 3 && s[0] == '\'' && s[2] == '\'')
-			return CHAR;
-		if (isIntLiteral(s))
-			return INT;
-		if (isDecimalLiteral(s, true))
-			return FLOAT;
-		if (isDecimalLiteral(s, false))
-			return DOUBLE;
-		return INVALID;
-	}
-
-	bool isNan(double d) { return d != d; }
-	bool isInf(double d) { return d > DBL_MAX || d < -DBL_MAX; }
-
-	// Digits after the '.' in the input (min 1), to print the value faithfully.
-	int precisionOf(const std::string &s, Type t)
-	{
-		if (t != FLOAT && t != DOUBLE)
-			return 1;
-		size_t dot = s.find('.');
-		if (dot == std::string::npos)
-			return 1;
-		size_t end = (t == FLOAT) ? s.length() - 1 : s.length();
-		int p = static_cast<int>(end - dot - 1);
-		return p < 1 ? 1 : p;
-	}
-
-	void printAll(double d, int precision)
-	{
-		// char
-		std::cout << "char: ";
-		if (isNan(d) || isInf(d) || d < 0 || d > 127)
-			std::cout << "impossible";
-		else
-		{
-			char c = static_cast<char>(d);
-			if (std::isprint(static_cast<unsigned char>(c)))
-				std::cout << "'" << c << "'";
-			else
-				std::cout << "Non displayable";
-		}
-		std::cout << std::endl;
-
-		// int
-		std::cout << "int: ";
-		if (isNan(d) || isInf(d) || d < static_cast<double>(INT_MIN)
-			|| d > static_cast<double>(INT_MAX))
-			std::cout << "impossible";
-		else
-			std::cout << static_cast<int>(d);
-		std::cout << std::endl;
-
-		// float
-		std::cout << "float: ";
-		if (isNan(d))
-			std::cout << "nanf";
-		else if (isInf(d))
-			std::cout << (d < 0 ? "-inff" : "+inff");
-		else if (d > static_cast<double>(FLT_MAX) || d < -static_cast<double>(FLT_MAX))
-			std::cout << "impossible";
-		else
-			std::cout << std::fixed << std::setprecision(precision)
-					  << static_cast<float>(d) << "f";
-		std::cout << std::endl;
-
-		// double
-		std::cout << "double: ";
-		if (isNan(d))
-			std::cout << "nan";
-		else if (isInf(d))
-			std::cout << (d < 0 ? "-inf" : "+inf");
-		else
-			std::cout << std::fixed << std::setprecision(precision) << d;
-		std::cout << std::endl;
-	}
+	return true;
 }
 
-void ScalarConverter::convert(const std::string &literal)
+// [sign] digits '.' digits   (ends with 'f' if withF is true)
+static bool isDecimal(const std::string &s, bool withF)
 {
-	Type type = detectType(literal);
-
-	// An integer too big for an int is still a valid number: treat it as a double.
-	long l = 0;
-	if (type == INT)
+	size_t end = s.length();
+	if (withF)
 	{
-		errno = 0;
-		l = std::strtol(literal.c_str(), NULL, 10);
-		if (errno == ERANGE || l > INT_MAX || l < INT_MIN)
-			type = DOUBLE;
+		if (s[end - 1] != 'f')
+			return false;
+		end--;
 	}
+	size_t i = 0;
+	if (s[0] == '+' || s[0] == '-')
+		i = 1;
+	int dots = 0;
+	int digits = 0;
+	for (; i < end; i++)
+	{
+		if (s[i] == '.')
+			dots++;
+		else if (std::isdigit(s[i]))
+			digits++;
+		else
+			return false;
+	}
+	return dots == 1 && digits > 0;
+}
 
+void ScalarConverter::convert(const std::string &s)
+{
 	double d = 0;
-	switch (type)
+	int precision = 1;
+
+	// 1. detect the type and read the value into a double
+	if (s.empty())
 	{
-		case CHAR:
-		{
-			char c = (literal.length() == 3) ? literal[1] : literal[0];
-			d = static_cast<double>(c);
-			break;
-		}
-		case INT:
-			d = static_cast<double>(static_cast<int>(l));
-			break;
-		case FLOAT:
-			d = static_cast<double>(static_cast<float>(std::strtod(literal.c_str(), NULL)));
-			break;
-		case DOUBLE:
-			d = std::strtod(literal.c_str(), NULL);
-			break;
-		case PSEUDO:
-		{
-			// strtod understands "nan", "+inf", "-inf"; strip the float suffix first.
-			std::string s = literal;
-			if (s == "nanf" || s == "+inff" || s == "-inff")
-				s.erase(s.length() - 1);
-			d = std::strtod(s.c_str(), NULL);
-			break;
-		}
-		default:
-			std::cout << "Error: invalid literal \"" << literal << "\"" << std::endl;
-			return;
+		std::cout << "Error: empty input" << std::endl;
+		return;
 	}
-	printAll(d, precisionOf(literal, type));
+	if (s == "nan" || s == "nanf" || s == "+inf" || s == "-inf"
+		|| s == "+inff" || s == "-inff")
+		d = std::strtod(s.c_str(), NULL);
+	else if (s.length() == 1 && !std::isdigit(s[0]))
+		d = s[0];
+	else if (s.length() == 3 && s[0] == '\'' && s[2] == '\'')
+		d = s[1];
+	else if (isInt(s))
+		d = std::strtod(s.c_str(), NULL);
+	else if (isDecimal(s, true) || isDecimal(s, false))
+	{
+		d = std::strtod(s.c_str(), NULL);
+		precision = s.length() - s.find('.') - 1; // digits after the '.'
+		if (s[s.length() - 1] == 'f')
+			precision--;
+		if (precision < 1)
+			precision = 1;
+	}
+	else
+	{
+		std::cout << "Error: invalid literal" << std::endl;
+		return;
+	}
+
+	// nan or inf
+	bool special = (d != d || d > DBL_MAX || d < -DBL_MAX);
+
+	// 2. convert explicitly and print
+	std::cout << "char: ";
+	if (special || d < 0 || d > 127)
+		std::cout << "impossible";
+	else if (d < 32 || d > 126)
+		std::cout << "Non displayable";
+	else
+		std::cout << "'" << static_cast<char>(d) << "'";
+	std::cout << std::endl;
+
+	std::cout << "int: ";
+	if (special || d < INT_MIN || d > INT_MAX)
+		std::cout << "impossible";
+	else
+		std::cout << static_cast<int>(d);
+	std::cout << std::endl;
+
+	std::cout << "float: ";
+	if (d != d)
+		std::cout << "nanf";
+	else if (d > DBL_MAX)
+		std::cout << "+inff";
+	else if (d < -DBL_MAX)
+		std::cout << "-inff";
+	else if (d > FLT_MAX || d < -FLT_MAX)
+		std::cout << "impossible";
+	else
+		std::cout << std::fixed << std::setprecision(precision)
+				  << static_cast<float>(d) << "f";
+	std::cout << std::endl;
+
+	std::cout << "double: ";
+	if (d != d)
+		std::cout << "nan";
+	else if (d > DBL_MAX)
+		std::cout << "+inf";
+	else if (d < -DBL_MAX)
+		std::cout << "-inf";
+	else
+		std::cout << std::fixed << std::setprecision(precision) << d;
+	std::cout << std::endl;
 }
