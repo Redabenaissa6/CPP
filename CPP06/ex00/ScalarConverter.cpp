@@ -39,6 +39,7 @@ static bool isInt(const std::string &s)
 static bool isFloat(const std::string &s)
 {
     return (s.length() > 1 && s[s.length() - 1] == 'f'
+        && s.find('.') != std::string::npos
         && isDouble(s.substr(0, s.length() - 1)));
 }
 

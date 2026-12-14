@@ -38,30 +38,21 @@ void identify(Base &p)
         std::cout << "A" << std::endl;
         return;
     }
-    catch (const std::exception &) 
-    {
-        std::cout << "Not a A type" << std::endl;
-    }
+    catch (const std::exception &) {}
     try
     {
         (void)dynamic_cast<B &>(p);
         std::cout << "B" << std::endl;
         return;
     }
-    catch (const std::exception &) 
-    {
-        std::cout << "Not a B type" << std::endl;
-    }
+    catch (const std::exception &) {}
     try
     {
         (void)dynamic_cast<C &>(p);
         std::cout << "C" << std::endl;
         return;
     }
-    catch (const std::exception &) 
-    {
-        std::cout << "Not a C type" << std::endl;
-    }
+    catch (const std::exception &) {}
 }
 
 int main()

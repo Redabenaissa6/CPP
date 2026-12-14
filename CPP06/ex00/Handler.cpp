@@ -21,23 +21,28 @@ static void printImpossible()
 
 static void printChar(double value)
 {
-    if (value < std::numeric_limits<char>::min()
-        || value > std::numeric_limits<char>::max())
+    // A floating-point to integer cast truncates toward zero.
+    const double min = static_cast<double>(std::numeric_limits<char>::min());
+    const double max = static_cast<double>(std::numeric_limits<char>::max());
+
+    if (!(value > min - 1.0 && value < max + 1.0))
     {
         std::cout << "char: impossible" << std::endl;
         return;
     }
-    int code = static_cast<int>(value);
+    char code = static_cast<char>(value);
     if (!std::isprint(static_cast<unsigned char>(code)))
         std::cout << "char: Non displayable" << std::endl;
     else
-        std::cout << "char: '" << static_cast<char>(code) << "'" << std::endl;
+        std::cout << "char: '" << code << "'" << std::endl;
 }
 
 static void printInt(double value)
 {
-    if (value < std::numeric_limits<int>::min()
-        || value > std::numeric_limits<int>::max())
+    const double min = static_cast<double>(std::numeric_limits<int>::min());
+    const double max = static_cast<double>(std::numeric_limits<int>::max());
+
+    if (!(value > min - 1.0 && value < max + 1.0))
         std::cout << "int: impossible" << std::endl;
     else
         std::cout << "int: " << static_cast<int>(value) << std::endl;
