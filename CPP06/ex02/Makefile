@@ -1,20 +1,20 @@
-NAME = identify
-SRCS = main.cpp Base.cpp Identify.cpp
-OBJS = $(SRCS:.cpp=.o)
-HDRS = Base.hpp A.hpp B.hpp C.hpp Identify.hpp
+NAME = Base
+SRC = main.cpp Base.cpp
+OBJ = $(SRC:.cpp=.o)
+HPP = Base.hpp A.hpp B.hpp C.hpp
 CXX = c++
 CXXFLAGS = -Wall -Wextra -Werror -std=c++98
 
 all: $(NAME)
 
-$(NAME): $(OBJS)
-	$(CXX) $(CXXFLAGS) $(OBJS) -o $(NAME)
+$(NAME): $(OBJ)
+	$(CXX) $(CXXFLAGS) $(OBJ) -o $(NAME)
 
-%.o: %.cpp $(HDRS)
+%.o: %.cpp $(HPP)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJS)
+	rm -f $(OBJ)
 
 fclean: clean
 	rm -f $(NAME)

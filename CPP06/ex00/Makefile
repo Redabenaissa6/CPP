@@ -1,19 +1,20 @@
 NAME = convert
-SRCS = main.cpp ScalarConverter.cpp
-OBJS = $(SRCS:.cpp=.o)
+SRC = main.cpp ScalarConverter.cpp Handler.cpp
+OBJ = $(SRC:.cpp=.o)
+HPP = ScalarConverter.hpp
 CXX = c++
 CXXFLAGS = -Wall -Wextra -Werror -std=c++98
 
 all: $(NAME)
 
-$(NAME): $(OBJS)
-	$(CXX) $(CXXFLAGS) $(OBJS) -o $(NAME)
+$(NAME): $(OBJ)
+	$(CXX) $(CXXFLAGS) $(OBJ) -o $(NAME)
 
-%.o: %.cpp ScalarConverter.hpp
+%.o: %.cpp $(HPP)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJS)
+	rm -f $(OBJ)
 
 fclean: clean
 	rm -f $(NAME)
