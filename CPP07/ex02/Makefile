@@ -1,7 +1,7 @@
 NAME = array
-SRCS = main.cpp array.tpp
+SRCS = main.cpp
 OBJS = $(SRCS:.cpp=.o)
-HDRS = array.hpp
+HDRS = Array.hpp Array.tpp
 CXX = c++
 CXXFLAGS = -Wall -Wextra -Werror -std=c++98
 
